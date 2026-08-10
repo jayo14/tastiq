@@ -31,7 +31,7 @@ export default function RootLayout() {
     <GestureHandlerRootView className="flex-1 bg-background">
       <SafeAreaProvider>
         <ThemeProvider value={DarkTheme}>
-          <Stack initialRouteName="splash" screenOptions={{ headerShown: false, animation: 'fade' }}>
+          <Stack initialRouteName="splash" screenOptions={{ headerShown: false, animation: 'fade_from_bottom', animationDuration: 320 }}>
             <Stack.Screen name="splash" />
             <Stack.Screen name="onboarding" />
             <Stack.Screen name="login" />
