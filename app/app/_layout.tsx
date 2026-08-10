@@ -40,6 +40,7 @@ export default function RootLayout() {
             <Stack.Screen name="verify-code" />
             <Stack.Screen name="reset-password" />
             <Stack.Screen name="voice" />
+            <Stack.Screen name="search" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="restaurant/[id]" />
             <Stack.Screen name="meal/[id]" />
