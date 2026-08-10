@@ -108,3 +108,29 @@ animate every element.
   orange glowing rounded buttons; dark, subtly bordered cards; warm chips with
   orange active states; dark rounded sheets with a warm handle; and dark,
   subtly bordered dialogs with orange primary actions.
+
+## Product quality bar
+
+- Build a premium, cohesive food-discovery product, never a generic dashboard,
+  chatbot, delivery clone, template, or collection of arbitrary components.
+- Every screen and component must reinforce personal, taste-aware discovery:
+  what to eat, where to eat, why it fits, and how Tastiq learned that fit.
+- Major interactions require intentional loading, empty, error, disabled, and
+  accessibility behavior. Use mock contracts when a backend is unavailable;
+  keep UI state and service boundaries ready for a production backend.
+- At the end of each implementation phase, report changed files, completed
+  work, remaining work, dependency/configuration issues, and only checks that
+  actually ran. Keep strict TypeScript and working routes throughout.
+
+## Visual QA north star
+
+- Preserve Tastiq’s near-black, warm-orange, cream, food-first visual DNA:
+  atmosphere belongs behind content, and food or the user’s goal comes before
+  metadata and decoration.
+- Use the exact dark tokens in `global.css` for backgrounds, surfaces,
+  typography, borders, and orange states. Avoid flat pages, excessive orange,
+  blue/purple primary treatments, glass-heavy cards, huge shadows, tiny text,
+  dashboard grids, generic chat UI, and template defaults.
+- Before completing a screen, verify Tastiq identity, Figtree hierarchy,
+  generous 16/20/24/32 spacing rhythm, rounded subtle-border cards, premium
+  image treatment, restrained futuristic detail, and reuse of existing UI.
