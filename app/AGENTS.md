@@ -80,3 +80,17 @@ animate every element.
   state in dedicated hooks. Keep network access behind service contracts.
 - Reuse `types/models.ts` for product domain types instead of duplicating
   ad-hoc data shapes in screens.
+
+## Screen, performance, and reuse rules
+
+- Auth-to-app transitions use a short fade; detail screens use the same
+  250–400ms upward transition; bottom sheets slide up; dialogs fade with a
+  slight scale. Chat and order status use purpose-built insertion/progress
+  motion rather than animating whole screens.
+- Use `FlatList` or FlashList for unbounded collections. `ScrollView` with a
+  mapped list is only acceptable for small, fixed content groups.
+- Memoize derived data and callbacks when lists or expensive children make it
+  worthwhile. Use cached image components and bounded image sizes.
+- Keep strict TypeScript: avoid `any`, split oversized screens into focused
+  sections/components/hooks/services, and create a shared component whenever
+  a UI pattern is likely to recur.
