@@ -48,8 +48,8 @@ export default function RootLayout() {
             <Stack.Screen name="group" />
             <Stack.Screen name="group-invite" />
             <Stack.Screen name="(tabs)" options={{ animation: 'fade', animationDuration: 300 }} />
-            <Stack.Screen name="restaurant/[id]" />
-            <Stack.Screen name="meal/[id]" />
+            <Stack.Screen name="restaurant/[id]" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
+            <Stack.Screen name="meal/[id]" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
             <Stack.Screen name="checkout" />
             <Stack.Screen name="feedback" />
             <Stack.Screen name="notifications" />
