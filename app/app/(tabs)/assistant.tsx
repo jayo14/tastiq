@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { MoreHorizontal, Sparkles, Volume2 } from 'lucide-react-native';
 import { ScrollView, Text, View, Pressable } from 'react-native';
 import { meals } from '@/lib/food-data';
