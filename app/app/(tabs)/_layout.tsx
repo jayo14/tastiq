@@ -19,6 +19,5 @@ export default function TabLayout() {
     <Tabs.Screen name="assistant" options={{ title: 'Tastiq AI', tabBarIcon: AssistantTabIcon }} />
     <Tabs.Screen name="orders" options={{ title: 'Orders', tabBarIcon: OrdersTabIcon }} />
     <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: ProfileTabIcon }} />
-    <Tabs.Screen name="explore" options={{ href: null }} />
   </Tabs>;
 }
