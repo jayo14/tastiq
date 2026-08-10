@@ -1,13 +1,13 @@
-import { Image } from 'expo-image';
 import { Heart, Star } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 import { FoodCard as FoodCardType } from '@/lib/food-data';
 import { MatchPill } from '@/components/ui/tastiq';
+import { FoodImage } from '@/components/food/images';
 
 export function FoodCard({ meal, onPress }: { meal: FoodCardType; onPress?: () => void }) {
   return <Pressable accessibilityRole="button" onPress={onPress} className="mr-4 w-64 overflow-hidden rounded-2xl border border-border bg-surface active:opacity-80">
     <View className="h-40 overflow-hidden">
-      <Image source={{ uri: meal.image }} contentFit="cover" className="h-full w-full" />
+      <FoodImage uri={meal.image} alt={meal.name} className="h-full w-full" overlay />
       <View className="absolute left-3 top-3"><MatchPill value={meal.match} /></View>
       <Pressable accessibilityLabel={`Save ${meal.name}`} className="absolute right-3 top-3 h-9 w-9 items-center justify-center rounded-full bg-background/75"><Heart size={17} color="#F8F4F1" /></Pressable>
     </View>
