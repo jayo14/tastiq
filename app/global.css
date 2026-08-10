@@ -20,6 +20,7 @@
 
 @layer theme {
   :root {
+    @variant light {
     --color-background: #f7eee8;
     --color-surface: #fffaf6;
     --color-surface-2: #f1e3d9;
@@ -40,9 +41,8 @@
     --color-cream: #f3e6dc;
     --color-peach: #e6c7b6;
     --color-brown: #321b0f;
-  }
-
-  :root.dark {
+    }
+    @variant dark {
     --color-background: #090908;
     --color-surface: #11100f;
     --color-surface-2: #171513;
@@ -63,5 +63,6 @@
     --color-cream: #f3e6dc;
     --color-peach: #e6c7b6;
     --color-brown: #321b0f;
+    }
   }
 }
