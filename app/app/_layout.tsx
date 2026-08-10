@@ -31,12 +31,18 @@ export default function RootLayout() {
     <GestureHandlerRootView className="flex-1 bg-background">
       <SafeAreaProvider>
         <ThemeProvider value={DarkTheme}>
-          <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+          <Stack initialRouteName="splash" screenOptions={{ headerShown: false, animation: 'fade' }}>
+            <Stack.Screen name="splash" />
+            <Stack.Screen name="onboarding" />
+            <Stack.Screen name="login" />
+            <Stack.Screen name="signup" />
+            <Stack.Screen name="forgot-password" />
+            <Stack.Screen name="verify-code" />
+            <Stack.Screen name="reset-password" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="restaurant/[id]" />
             <Stack.Screen name="meal/[id]" />
             <Stack.Screen name="checkout" />
-            <Stack.Screen name="onboarding" />
           </Stack>
           <StatusBar style="light" />
         </ThemeProvider>

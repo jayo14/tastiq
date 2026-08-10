@@ -1,4 +1,5 @@
 import { ArrowLeft } from 'lucide-react-native';
+import type React from 'react';
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { IconButton } from '@/components/ui/global';
