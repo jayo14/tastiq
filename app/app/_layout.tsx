@@ -45,6 +45,8 @@ export default function RootLayout() {
             <Stack.Screen name="favorites" />
             <Stack.Screen name="recipes" />
             <Stack.Screen name="recipe/[id]" />
+            <Stack.Screen name="group" />
+            <Stack.Screen name="group-invite" />
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="restaurant/[id]" />
             <Stack.Screen name="meal/[id]" />
