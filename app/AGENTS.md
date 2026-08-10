@@ -94,3 +94,17 @@ animate every element.
 - Keep strict TypeScript: avoid `any`, split oversized screens into focused
   sections/components/hooks/services, and create a shared component whenever
   a UI pattern is likely to recur.
+
+## Visual language rules
+
+- New colors, type, radii, shadows, button/input styles, and spacing values
+  must first be defined as design tokens in `global.css`; screens and
+  components may only consume those shared tokens.
+- Tastiq is a warm, dark food-discovery product, not a generic SaaS dashboard.
+  Avoid repetitive rectangular card grids and uncustomized component-library
+  visuals; use layout, atmosphere, hierarchy, and food imagery intentionally.
+- HeroUI Native contributes accessible behavior and primitives only. Customize
+  each use to Tastiq tokens: dark, warm-bordered inputs with orange focus;
+  orange glowing rounded buttons; dark, subtly bordered cards; warm chips with
+  orange active states; dark rounded sheets with a warm handle; and dark,
+  subtly bordered dialogs with orange primary actions.
