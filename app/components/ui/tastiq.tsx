@@ -1,6 +1,8 @@
 import { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ChevronRight, LucideIcon } from 'lucide-react-native';
+import { ScalePressable } from '@/components/ui/motion';
+import { MatchScore } from '@/components/ui/match-score';
 
 type ButtonProps = { label: string; onPress?: () => void; icon?: LucideIcon; variant?: 'primary' | 'secondary' | 'ghost'; className?: string };
 
@@ -11,10 +13,10 @@ export function TastiqButton({ label, onPress, icon: Icon, variant = 'primary', 
     ghost: 'bg-transparent border-transparent',
   };
   const textVariants = { primary: 'text-background', secondary: 'text-foreground', ghost: 'text-foreground-secondary' };
-  return <Pressable accessibilityRole="button" onPress={onPress} className={`h-14 flex-row items-center justify-center gap-2 rounded-pill border px-5 active:opacity-80 ${variants[variant]} ${className}`}>
+  return <ScalePressable accessibilityRole="button" onPress={onPress} className={`h-14 flex-row items-center justify-center gap-2 rounded-pill border px-5 ${variants[variant]} ${className}`}>
     <Text className={`font-semibold text-[15px] ${textVariants[variant]}`}>{label}</Text>
     {Icon ? <Icon size={18} color={variant === 'primary' ? '#090908' : '#F8F4F1'} strokeWidth={2.3} /> : null}
-  </Pressable>;
+  </ScalePressable>;
 }
 
 export function SectionHeader({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) {
@@ -29,5 +31,5 @@ export function Surface({ children, className = '' }: { children: ReactNode; cla
 }
 
 export function MatchPill({ value }: { value: number }) {
-  return <View className="rounded-pill border border-primary-400 bg-background/80 px-2.5 py-1"><Text className="font-bold text-xs text-primary-300">{value}% match</Text></View>;
+  return <MatchScore score={value} />;
 }
