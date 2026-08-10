@@ -55,6 +55,7 @@ export default function RootLayout() {
             <Stack.Screen name="notifications" />
             <Stack.Screen name="settings" />
             <Stack.Screen name="location" />
+            <Stack.Screen name="modal" options={{ presentation: 'transparentModal', animation: 'fade', animationDuration: 180 }} />
           </Stack>
           <StatusBar style="light" />
         </ThemeProvider>
