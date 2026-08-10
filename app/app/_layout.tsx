@@ -47,7 +47,7 @@ export default function RootLayout() {
             <Stack.Screen name="recipe/[id]" />
             <Stack.Screen name="group" />
             <Stack.Screen name="group-invite" />
-            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(tabs)" options={{ animation: 'fade', animationDuration: 300 }} />
             <Stack.Screen name="restaurant/[id]" />
             <Stack.Screen name="meal/[id]" />
             <Stack.Screen name="checkout" />
