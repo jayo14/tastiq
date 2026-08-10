@@ -1,98 +1,20 @@
 import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
+import { Bell, MapPin, Search, Sparkles } from 'lucide-react-native';
+import { ScrollView, Text, View, Pressable } from 'react-native';
+import { FoodCard } from '@/components/food-card';
+import { SectionHeader, TastiqButton } from '@/components/ui/tastiq';
+import { cuisines, meals, restaurants } from '@/lib/food-data';
+import { RestaurantRow } from '@/components/restaurant-row';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
-
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
-  );
+  return <View className="flex-1 bg-background"><ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="pb-32">
+    <View className="px-5 pt-16"><View className="mb-8 flex-row items-center justify-between"><Pressable className="flex-row items-center gap-2"><View className="h-10 w-10 items-center justify-center rounded-full bg-primary"><Text className="font-extrabold text-lg text-background">T</Text></View><View><Text className="text-xs text-foreground-muted">Delivering to</Text><View className="flex-row items-center gap-1"><MapPin size={14} color="#FFA052"/><Text className="font-semibold text-sm text-foreground">Victoria Island</Text></View></View></Pressable><Pressable className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface"><Bell size={19} color="#F8F4F1" /></Pressable></View>
+      <Text className="font-bold text-[30px] leading-[36px] text-foreground">What’s on your{`\n`}mind? I’ll find the</Text><Text className="mb-6 font-bold text-[30px] leading-[36px] text-primary-300">perfect meal.</Text>
+      <Pressable onPress={() => router.push('/(tabs)/discover')} className="mb-8 flex-row items-center gap-3 rounded-pill border border-border bg-surface px-5 py-4"><Search size={20} color="#8D827B"/><Text className="text-base text-foreground-muted">Search meals, restaurants, cuisines</Text></Pressable>
+      <View className="mb-9 overflow-hidden rounded-2xl border border-primary-700 bg-surface-3 p-5"><View className="absolute -right-8 -top-10 h-40 w-40 rounded-full bg-primary/20" /><View className="flex-row items-start justify-between"><View className="flex-1 pr-3"><View className="mb-3 flex-row items-center gap-2"><Sparkles size={17} color="#FFA052"/><Text className="font-semibold text-sm text-primary-300">TASTIQ FOR YOU</Text></View><Text className="font-bold text-xl leading-[26px] text-foreground">Craving something bold tonight?</Text><Text className="mt-2 text-sm leading-5 text-foreground-secondary">I found three smoky, spicy plates that match your taste.</Text></View><Image source={{ uri: meals[0].image }} className="h-24 w-24 rounded-xl" contentFit="cover" /></View><TastiqButton label="Show my picks" className="mt-5 h-11" onPress={() => router.push('/(tabs)/assistant')} /></View>
+      <SectionHeader title="Made for your taste" action="See all" /><ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mr-5 mb-9">{meals.slice(0, 3).map((meal) => <FoodCard key={meal.id} meal={meal} onPress={() => router.push(`/meal/${meal.id}`)} />)}</ScrollView>
+      <SectionHeader title="Explore cuisines" /><ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mr-5 mb-9">{cuisines.map((cuisine, index) => <Pressable key={cuisine} className="mr-3 items-center gap-2"><Image source={{ uri: meals[index % meals.length].image }} className="h-16 w-16 rounded-full border border-border" contentFit="cover"/><Text className="font-medium text-sm text-foreground-secondary">{cuisine}</Text></Pressable>)}</ScrollView>
+      <SectionHeader title="Nearby and loved" action="Map" />{restaurants.map((restaurant) => <RestaurantRow key={restaurant.id} restaurant={restaurant} onPress={() => router.push(`/restaurant/${restaurant.id}`)} />)}</View>
+  </ScrollView></View>;
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
