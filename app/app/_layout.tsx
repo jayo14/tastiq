@@ -51,6 +51,10 @@ export default function RootLayout() {
             <Stack.Screen name="restaurant/[id]" />
             <Stack.Screen name="meal/[id]" />
             <Stack.Screen name="checkout" />
+            <Stack.Screen name="feedback" />
+            <Stack.Screen name="notifications" />
+            <Stack.Screen name="settings" />
+            <Stack.Screen name="location" />
           </Stack>
           <StatusBar style="light" />
         </ThemeProvider>
