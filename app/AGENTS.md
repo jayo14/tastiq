@@ -65,3 +65,18 @@ animate every element.
 - Screen transitions: 250–400ms.
 - AI breathing: 2–4 seconds.
 - Voice pulse: 1.5–2 seconds.
+
+## Product foundations
+
+- Use `AICharacter` for Tastiq AI states (`idle`, `listening`, `thinking`,
+  `speaking`, `happy`, `error`). It is a brand character for AI and voice
+  moments, not decoration for every screen.
+- Use Lucide React Native only. Prefer stroke icons at 1.5–2px; do not mix icon
+  families.
+- Use Expo Router. Keep route groups focused on auth and signed-in app flows;
+  preserve existing deep links when reorganizing routes.
+- Keep UI state in components only when it is ephemeral. Put user, auth, taste,
+  recommendations, chat, cart, order, favorites, location, and notifications
+  state in dedicated hooks. Keep network access behind service contracts.
+- Reuse `types/models.ts` for product domain types instead of duplicating
+  ad-hoc data shapes in screens.
