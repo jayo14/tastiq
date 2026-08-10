@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { router } from 'expo-router';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { View } from 'react-native';
 import { AmbientGlow, DotPattern, OrangeHalo } from '@/components/brand/atmosphere';
 import { TastiqLogo } from '@/components/brand/logo';
