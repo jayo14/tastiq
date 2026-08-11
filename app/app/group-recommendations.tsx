@@ -146,9 +146,9 @@ export default function GroupRecommendationsScreen() {
               </View>
 
               <TastiqButton
-                title="Start group order here"
+                title="Book for the group"
                 className="mt-5"
-                onPress={() => router.push('/checkout')}
+                onPress={() => router.push({ pathname: '/reservation', params: { restaurantId: recs[0].id } } as never)}
               />
             </View>
           </Pressable>
