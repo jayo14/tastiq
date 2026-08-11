@@ -87,7 +87,7 @@ export default function MealDetail() {
           {/* Meal details */}
           <Text className="mt-8 mb-3 font-bold text-xl text-foreground">Meal details</Text>
           <View className="flex-row flex-wrap gap-2">
-            {['420 kcal', '38g protein', 'Medium spice', 'High protein', 'Serves 1', meal.time].map((item) => (
+            {['420 kcal', '38g protein', 'Medium spice', 'High protein', 'Serves 1'].map((item) => (
               <View key={item} className="rounded-pill border border-border bg-surface-3 px-3 py-2">
                 <Text className="text-xs text-foreground-secondary">{item}</Text>
               </View>
