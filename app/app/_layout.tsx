@@ -76,14 +76,12 @@ export default function RootLayout() {
               <Stack.Screen name="group-compatibility" options={{ animation: 'fade_from_bottom', animationDuration: 300 }} />
               <Stack.Screen name="group-recommendations" options={{ animation: 'fade_from_bottom', animationDuration: 300 }} />
 
-              {/* ── Checkout & orders ────────────────────────────────────── */}
-              <Stack.Screen name="checkout" />
-              <Stack.Screen name="address" options={{ animation: 'fade_from_bottom', animationDuration: 280 }} />
-              <Stack.Screen name="payment" options={{ animation: 'fade_from_bottom', animationDuration: 280 }} />
-              <Stack.Screen name="order-confirmation" options={{ animation: 'fade', animationDuration: 300 }} />
-              <Stack.Screen name="order-tracking" options={{ animation: 'fade_from_bottom', animationDuration: 300 }} />
-              <Stack.Screen name="order-history" options={{ animation: 'fade_from_bottom', animationDuration: 280 }} />
-              <Stack.Screen name="order/[id]" options={{ animation: 'fade_from_bottom', animationDuration: 300 }} />
+              {/* ── Reservations ─────────────────────────────────────────── */}
+              <Stack.Screen name="reservation" />
+              <Stack.Screen name="reservation-confirmation" options={{ animation: 'fade', animationDuration: 300 }} />
+              <Stack.Screen name="reservation-detail" options={{ animation: 'fade_from_bottom', animationDuration: 300 }} />
+              <Stack.Screen name="reservations" options={{ animation: 'fade_from_bottom', animationDuration: 280 }} />
+              <Stack.Screen name="reservation/[id]" options={{ animation: 'fade_from_bottom', animationDuration: 300 }} />
               <Stack.Screen name="review" options={{ animation: 'fade_from_bottom', animationDuration: 280 }} />
 
               {/* ── Notifications ────────────────────────────────────────── */}
