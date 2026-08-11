@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Check, Heart, Minus, Plus, Sparkles, Star } from 'lucide-react-native';
+import { ArrowLeft, Check, Heart, Sparkles, Star } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { FoodCard } from '@/components/food-card';
@@ -11,7 +11,6 @@ export default function MealDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const meal = meals.find((item) => item.id === id) ?? meals[0];
   const [saved, setSaved] = useState(false);
-  const [qty, setQty] = useState(1);
 
   const similarMeals = meals.filter((m) => m.id !== meal.id).slice(0, 3);
 
@@ -44,13 +43,12 @@ export default function MealDetail() {
 
         {/* Content */}
         <View className="-mt-5 rounded-t-3xl bg-background px-5 pt-7">
-          {/* Name & price */}
+          {/* Name */}
           <View className="flex-row items-start justify-between gap-3">
             <View className="flex-1">
               <Text className="font-bold text-[30px] leading-[36px] text-foreground">{meal.name}</Text>
               <Text className="mt-1 text-base text-primary-300">{meal.restaurant}</Text>
             </View>
-            <Text className="font-bold text-lg text-foreground">{meal.price}</Text>
           </View>
 
           {/* Metrics row */}
@@ -59,7 +57,6 @@ export default function MealDetail() {
               <Star size={15} fill="#FFA052" color="#FFA052" />
               <Text className="font-medium text-sm text-foreground-secondary">{meal.rating}</Text>
             </View>
-            <Text className="text-sm text-foreground-secondary">{meal.time}</Text>
             <View className="flex-row flex-wrap gap-1.5">
               {meal.tags.slice(0, 2).map((tag) => (
                 <View key={tag} className="rounded-pill border border-border bg-surface-3 px-2.5 py-0.5">
@@ -131,26 +128,10 @@ export default function MealDetail() {
       </ScrollView>
 
       {/* Sticky bottom bar */}
-      <View className="absolute bottom-0 left-0 right-0 flex-row items-center gap-3 border-t border-border bg-surface px-5 pb-8 pt-3">
-        <View className="flex-row items-center gap-4 rounded-pill border border-border bg-surface-3 px-4 py-3">
-          <Pressable
-            accessibilityLabel="Decrease quantity"
-            onPress={() => setQty((q) => Math.max(1, q - 1))}
-          >
-            <Minus size={18} color={qty === 1 ? '#8D827B' : '#F8F4F1'} />
-          </Pressable>
-          <Text className="font-bold text-base text-foreground w-4 text-center">{qty}</Text>
-          <Pressable
-            accessibilityLabel="Increase quantity"
-            onPress={() => setQty((q) => q + 1)}
-          >
-            <Plus size={18} color="#FFA052" />
-          </Pressable>
-        </View>
+      <View className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pb-8 pt-3">
         <TastiqButton
-          title="Add to order"
-          className="flex-1"
-          onPress={() => router.push('/checkout')}
+          title="Find restaurants serving this"
+          onPress={() => router.push('/search-results')}
         />
       </View>
     </View>
