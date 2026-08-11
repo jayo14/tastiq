@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import {
   Bell, BookOpen, ChevronRight, ClipboardList, Heart,
-  Settings, Sparkles, UsersRound, UserRound,
+  LogOut, Settings, Sparkles, UsersRound, UserRound,
 } from 'lucide-react-native';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Surface } from '@/components/ui/tastiq';
@@ -107,6 +107,17 @@ export default function ProfileScreen() {
           <ChevronRight size={18} color="#8D827B" />
         </Pressable>
       </Surface>
+
+      {/* Sign out */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+        onPress={() => router.replace('/login')}
+        className="mt-8 flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-surface p-4 active:opacity-70"
+      >
+        <LogOut size={18} color="#8D827B" strokeWidth={1.8} />
+        <Text className="font-semibold text-base text-foreground-muted">Sign out</Text>
+      </Pressable>
     </ScrollView>
   );
 }
