@@ -175,9 +175,9 @@ export default function RestaurantDetail() {
           </View>
 
           <TastiqButton
-            title="Start an order"
+            title="Reserve a table"
             className="mt-8"
-            onPress={() => router.push('/checkout')}
+            onPress={() => router.push({ pathname: '/reservation', params: { restaurantId: restaurant.id } } as never)}
           />
         </View>
       </ScrollView>
