@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,24 +15,31 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AmbientGlow, DotPattern } from '@/components/brand/atmosphere';
 import { TastiqButton } from '@/components/ui/tastiq';
 import { TastiqInput } from '@/components/ui/tastiq-input';
-import { useMockSubmit } from '@/hooks/use-mock-submit';
 import { validateEmail, validatePassword } from '@/lib/auth-validation';
+import { useAuth } from '@/context/auth-context';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const { isLoading, submit } = useMockSubmit();
+  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
 
   const emailError    = submitted ? validateEmail(email)    : undefined;
   const passwordError = submitted ? validatePassword(password) : undefined;
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     setSubmitted(true);
     if (validateEmail(email) || validatePassword(password)) return;
-    submit(() =>
-      router.replace({ pathname: '/auth-success', params: { next: 'home' } } as never),
-    );
+    setIsLoading(true);
+    try {
+      await login(email, password);
+      router.replace({ pathname: '/auth-success', params: { next: 'home' } } as never);
+    } catch (err: any) {
+      Alert.alert('Login failed', err.message ?? 'Please check your credentials.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
