@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Uniwind } from 'uniwind';
+import { AuthProvider } from '@/context/auth-context';
 
 import '../global.css';
 
@@ -33,6 +34,7 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
+    <AuthProvider>
     <GestureHandlerRootView className="flex-1 bg-background">
       <SafeAreaProvider>
         <HeroUINativeProvider config={{ textProps: { maxFontSizeMultiplier: 1.5 }, textInputProps: { maxFontSizeMultiplier: 1.5 } }}>
@@ -110,5 +112,6 @@ export default function RootLayout() {
         </HeroUINativeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+    </AuthProvider>
   );
 }
