@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   Pressable, ScrollView, StyleSheet, Text,
   TextInput, View,
 } from 'react-native';
 import { ArrowLeft, CalendarCheck, Clock3, Users } from 'lucide-react-native';
 import { TastiqButton, SectionHeader, Surface } from '@/components/ui/tastiq';
 import { restaurants } from '@/lib/food-data';
+import { createReservation, getRestaurant } from '@/services/tastiq-service';
 
 const PARTY_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -35,6 +37,34 @@ export default function ReservationScreen() {
   const [selectedTime, setSelectedTime] = useState(restaurant.timeSlots[4] ?? restaurant.timeSlots[0]);
   const [partySize,    setPartySize]    = useState(2);
   const [requests,     setRequests]     = useState('');
+  const [isLoading,    setIsLoading]    = useState(false);
+
+  const handleConfirm = async () => {
+    setIsLoading(true);
+    try {
+      const reservation = await createReservation({
+        restaurant_id: restaurantId ?? restaurant.id,
+        date: selectedDate,
+        time: selectedTime,
+        party_size: partySize,
+        special_requests: requests,
+      });
+      router.replace({
+        pathname: '/reservation-confirmation',
+        params: {
+          restaurantId: restaurant.id,
+          date: selectedDate,
+          time: selectedTime,
+          party: String(partySize),
+          confirmationCode: (reservation as any).confirmation_code ?? '',
+        },
+      } as never);
+    } catch (err: any) {
+      Alert.alert('Reservation failed', err.message ?? 'Something went wrong. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <View style={s.root} className="bg-background">
@@ -176,17 +206,8 @@ export default function ReservationScreen() {
         <TastiqButton
           title="Confirm reservation"
           style={s.cta}
-          onPress={() =>
-            router.replace({
-              pathname: '/reservation-confirmation',
-              params: {
-                restaurantId: restaurant.id,
-                date: selectedDate,
-                time: selectedTime,
-                party: String(partySize),
-              },
-            } as never)
-          }
+          loading={isLoading}
+          onPress={handleConfirm}
         />
       </ScrollView>
     </View>
