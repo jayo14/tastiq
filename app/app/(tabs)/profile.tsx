@@ -3,20 +3,41 @@ import {
   Bell, BookOpen, ChevronRight, ClipboardList, Heart,
   LogOut, Settings, Sparkles, UsersRound, UserRound,
 } from 'lucide-react-native';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Surface } from '@/components/ui/tastiq';
 import { TasteProfileCard } from '@/components/profile/taste-profile-card';
 import type { LucideIcon } from 'lucide-react-native';
+import { useAuth } from '@/context/auth-context';
 
 const menuItems: { icon: LucideIcon; label: string; value?: string; route: string }[] = [
   { icon: Sparkles, label: 'Taste profile', value: 'Adventurous', route: '/taste-profile' },
   { icon: Heart, label: 'Favorites', value: '18', route: '/favorites' },
-  { icon: ClipboardList, label: 'Order history', route: '/order-history' },
+  { icon: ClipboardList, label: 'Reservations', route: '/reservations' },
   { icon: UsersRound, label: 'Group dining', route: '/group' },
   { icon: BookOpen, label: 'Saved recipes', route: '/recipes' },
 ];
 
 export default function ProfileScreen() {
+  const { user, logout } = useAuth();
+
+  const displayName = user?.name || user?.email?.split('@')[0] || 'You';
+  const displayEmail = user?.email || '';
+  const initials = (user?.first_name?.[0] ?? displayName[0] ?? 'T').toUpperCase();
+
+  const handleSignOut = () => {
+    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign out',
+        style: 'destructive',
+        onPress: async () => {
+          await logout();
+          router.replace('/login');
+        },
+      },
+    ]);
+  };
+
   return (
     <ScrollView
       className="flex-1 bg-background"
@@ -26,11 +47,15 @@ export default function ProfileScreen() {
       {/* Avatar row */}
       <View className="flex-row items-center gap-4">
         <View className="h-20 w-20 items-center justify-center rounded-full border-2 border-primary bg-surface-3">
-          <UserRound size={32} color="#FFA052" />
+          {user?.avatar_url ? (
+            <UserRound size={32} color="#FFA052" />
+          ) : (
+            <Text className="font-extrabold text-2xl text-primary">{initials}</Text>
+          )}
         </View>
         <View className="flex-1">
-          <Text className="font-bold text-2xl text-foreground">Amara Okafor</Text>
-          <Text className="mt-1 text-sm text-foreground-muted">amara@tastiq.app</Text>
+          <Text className="font-bold text-2xl text-foreground">{displayName}</Text>
+          <Text className="mt-1 text-sm text-foreground-muted">{displayEmail}</Text>
         </View>
         <Pressable
           accessibilityLabel="Notifications"
@@ -112,7 +137,7 @@ export default function ProfileScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Sign out"
-        onPress={() => router.replace('/login')}
+        onPress={handleSignOut}
         className="mt-8 flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-surface p-4 active:opacity-70"
       >
         <LogOut size={18} color="#8D827B" strokeWidth={1.8} />
