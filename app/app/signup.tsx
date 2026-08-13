@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -13,8 +14,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AmbientGlow, DotPattern } from '@/components/brand/atmosphere';
 import { TastiqButton } from '@/components/ui/tastiq';
 import { TastiqInput } from '@/components/ui/tastiq-input';
-import { useMockSubmit } from '@/hooks/use-mock-submit';
 import { validateEmail, validatePassword } from '@/lib/auth-validation';
+import { useAuth } from '@/context/auth-context';
 
 export default function Signup() {
   const [firstName,    setFirstName]    = useState('');
@@ -22,7 +23,8 @@ export default function Signup() {
   const [password,     setPassword]     = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [submitted,    setSubmitted]    = useState(false);
-  const { isLoading, submit } = useMockSubmit();
+  const [isLoading,    setIsLoading]    = useState(false);
+  const { register } = useAuth();
 
   const firstNameError    = submitted && !firstName.trim() ? 'Tell us your first name.' : undefined;
   const emailError        = submitted ? validateEmail(email)    : undefined;
@@ -30,7 +32,7 @@ export default function Signup() {
   const confirmationError =
     submitted && password !== confirmation ? 'Passwords do not match.' : undefined;
 
-  const createAccount = () => {
+  const createAccount = async () => {
     setSubmitted(true);
     if (
       !firstName.trim() ||
@@ -38,9 +40,20 @@ export default function Signup() {
       validatePassword(password) ||
       password !== confirmation
     ) return;
-    submit(() =>
-      router.push(`/verify-code?purpose=signup&email=${encodeURIComponent(email)}`),
-    );
+    setIsLoading(true);
+    try {
+      await register({
+        email,
+        first_name: firstName,
+        password,
+        password_confirm: confirmation,
+      });
+      router.push(`/verify-code?purpose=signup&email=${encodeURIComponent(email)}`);
+    } catch (err: any) {
+      Alert.alert('Sign up failed', err.message ?? 'Something went wrong. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
