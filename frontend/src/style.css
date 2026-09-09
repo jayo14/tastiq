@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  --color-background: #090908;
+  --color-surface: #11100f;
+  --color-surface-2: #171513;
+  --color-surface-3: #211b17;
+  --color-primary: #f36a16;
+  --color-primary-300: #ffa052;
+  --color-primary-400: #ff8126;
+  --color-primary-500: #f36a16;
+  --color-primary-600: #d84e0b;
+  --color-primary-700: #a83a08;
+  --color-foreground: #f8f4f1;
+  --color-foreground-secondary: #c9bdb5;
+  --color-foreground-muted: #8d827b;
+  --color-foreground-disabled: #5e5752;
+  --color-border: #2a2521;
+  --color-border-strong: #3a302a;
+  --color-border-active: #c85b20;
+  --color-cream: #f3e6dc;
+  --color-peach: #e6c7b6;
+  --color-brown: #321b0f;
+  
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --radius-pill: 999px;
+
+  --shadow-warm: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 8px 30px rgba(243, 106, 22, 0.32);
+  --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+}
+
+:root {
+  color-scheme: dark;
+  background-color: #090908;
+  color: #f8f4f1;
+  font-family: 'Figtree', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: #090908;
+  color: #f8f4f1;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Animations */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.05); }
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float 6s ease-in-out infinite 2s;
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 4s ease-in-out infinite;
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 35s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #090908;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2521;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a302a;
+}
+
+/* Hide scrollbar utility for touch scroll carousels */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
