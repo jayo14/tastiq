@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 import os
 
+import dj_database_url
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -20,6 +21,10 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
+
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 # ── Application definition ─────────────────────────────────────────────────
 
@@ -80,10 +85,10 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # ── Database ───────────────────────────────────────────────────────────────
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        default=f'sqlite:///{BASE_DIR / "db.sqlite3"}',
+        conn_max_age=600,
+    )
 }
 
 # ── Custom auth user ───────────────────────────────────────────────────────
@@ -132,7 +137,7 @@ CORS_ALLOW_ALL_ORIGINS = DEBUG  # In prod, set CORS_ALLOWED_ORIGINS explicitly
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = os.environ.get(
     'CORS_ALLOWED_ORIGINS',
-    'http://localhost:8081,http://localhost:19006,exp://localhost:8081'
+    'http://localhost:8081,http://localhost:19006,exp://localhost:8081,https://tastiq-app.vercel.app'
 ).split(',')
 
 # ── Internationalisation ──────────────────────────────────────────────────

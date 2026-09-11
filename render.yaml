@@ -1,0 +1,37 @@
+databases:
+  - name: tastiq-db
+    plan: free
+    databaseName: tastiq
+    user: tastiq
+
+services:
+  - type: web
+    name: tastiq-backend
+    runtime: docker
+    plan: free
+    repo: https://github.com/jayo14/tastiq
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tastiq-db
+          property: connectionURI
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://tastiq-app.vercel.app"
+      - key: AI_PROVIDER
+        value: "mock"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: NIM_API_KEY
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.12.0"
