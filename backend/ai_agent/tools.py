@@ -3,7 +3,7 @@ Tool implementations for the Tastiq AI agent.
 
 Each tool is a plain Python function that operates on the database and
 returns a dict. The agent calls them by name and passes the result back
-to the LLM (or, in mock mode, directly assembles the response).
+to the LLM for response generation.
 """
 
 from __future__ import annotations

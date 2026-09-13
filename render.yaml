@@ -27,7 +27,7 @@ services:
         value: "https://tastiq-app.vercel.app"
       - key: AI_PROVIDER
         value: "mock"
-      - key: ANTHROPIC_API_KEY
+      - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY
         sync: false

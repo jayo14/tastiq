@@ -13,10 +13,7 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get(
-    'SECRET_KEY',
-    'django-insecure-tastiq-dev-key-change-in-production'
-)
+SECRET_KEY = os.environ['SECRET_KEY']
 
 DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 
@@ -158,8 +155,11 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # ── AI Agent config ───────────────────────────────────────────────────────
 
-AI_PROVIDER = os.environ.get('AI_PROVIDER', 'mock')  # 'mock' | 'anthropic' | 'groq' | 'nim'
-ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
+AI_PROVIDER = os.environ.get('AI_PROVIDER', 'gemini')  # 'gemini' | 'groq' | 'nim'
+AI_PROVIDER_FAILOVER_ORDER = os.environ.get(
+    'AI_PROVIDER_FAILOVER_ORDER', 'gemini,nim,groq'
+).split(',')
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
 GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '')
 NIM_API_KEY = os.environ.get('NIM_API_KEY', '')
 

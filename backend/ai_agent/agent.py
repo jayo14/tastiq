@@ -1,18 +1,24 @@
 """
 Tastiq Agentic AI Service
 
-Supports three providers controlled by settings.AI_PROVIDER:
-  - 'mock'       → deterministic mock responses, no API key needed
-  - 'anthropic'  → Claude claude-3-5-haiku via Anthropic API (tool-calling)
-  - 'groq'       → llama-3.3-70b-versatile via Groq API (tool-calling)
-  - 'nim'        → meta/llama-3.1-70b-instruct via NVIDIA NIM (tool-calling)
+Providers (all require API keys):
+  - 'gemini'     → Gemini 2.5 Flash via Google AI API
+  - 'groq'       → llama-3.3-70b-versatile via Groq API
+  - 'nim'        → meta/llama-3.1-70b-instruct via NVIDIA NIM
 
-All providers return the same structure:
+Features:
+  - Automatic failover across providers on errors/quota exhaustion
+  - Circuit breaker prevents hammering dead providers
+  - Model fallback within a provider (large → small)
+  - Context deduplication, compression, and entity carry-forward
+  - Multi-round tool calling (tool results fed back for final narrative)
+
+All providers return:
   List[FoodChatItem] where each item is one of:
     { type: 'text', id, role, content }
     { type: 'explanation', id, title, reasons }
     { type: 'recommendation', id, meal, reason }
-    { type: 'reservation_card', id, reservation }   ← extra type for confirmed bookings
+    { type: 'reservation_card', id, reservation }
 """
 
 from __future__ import annotations
@@ -24,9 +30,23 @@ from typing import Any
 
 from django.conf import settings
 
+from .context import build_context
+from .failover import FailoverManager
+from .providers import ProviderError, ToolCall
 from .tools import TOOL_DEFINITIONS, execute_tool
 
 logger = logging.getLogger(__name__)
+
+# Module-level failover manager (initialised lazily)
+_failover: FailoverManager | None = None
+
+
+def _get_failover() -> FailoverManager:
+    global _failover
+    if _failover is None:
+        preferred = getattr(settings, 'AI_PROVIDER_FAILOVER_ORDER', None)
+        _failover = FailoverManager(preferred_order=preferred)
+    return _failover
 
 
 # ─── Response builders ──────────────────────────────────────────────────────
@@ -40,10 +60,6 @@ def _explanation_item(title: str, reasons: list[str]) -> dict:
 
 
 def _recommendation_item(meal_data: dict, reason: str, match: int = 92) -> dict:
-    """
-    Converts a meal serializer dict into a FoodCard-compatible dict
-    that the AIRecommendationCard component can render.
-    """
     food_card = {
         'id': meal_data.get('slug') or str(meal_data.get('id', '')),
         'name': meal_data.get('name', ''),
@@ -71,310 +87,43 @@ def _reservation_card_item(reservation_data: dict) -> dict:
     }
 
 
-# ─── Mock provider ──────────────────────────────────────────────────────────
+# ─── System prompt ──────────────────────────────────────────────────────────
 
-def _run_mock(prompt: str, user=None) -> list[dict]:
-    """
-    Lightweight mock: calls real tools but assembles the response without LLM.
-    Great for development without API keys.
-    """
-    prompt_lower = prompt.lower()
+def _build_system_prompt(user=None) -> str:
+    name = user.first_name if (user and user.is_authenticated) else 'there'
+    return f"""You are Tastiq AI, a food and restaurant assistant. You help users find meals,
+discover restaurants, and make table reservations.
 
-    # Keyword sets for routing
-    reservation_kws = ['reserve', 'book', 'table', 'booking', 'reservation', 'seat']
-    restaurant_kws  = ['restaurant', 'place', 'where', 'nearby', 'near', 'open',
-                       'nigerian', 'italian', 'japanese', 'healthy', 'burgers', 'dessert',
-                       'lagos kitchen', 'casa nostra', 'kori', 'grill theory']
-    rec_kws         = ['recommend', 'suggest', 'surprise', 'craving', 'mood', 'hungry',
-                       'feeling', 'something', 'want', 'looking', 'spicy', 'smoky',
-                       'creamy', 'light', 'bold', 'protein', 'umami']
+You MUST use tool calls to answer food/restaurant questions — never invent data.
+Always call a tool before responding to a food or restaurant query.
 
-    is_reservation  = any(kw in prompt_lower for kw in reservation_kws)
-    is_restaurant   = any(kw in prompt_lower for kw in restaurant_kws)
-    is_rec          = any(kw in prompt_lower for kw in rec_kws)
+User: {name}
 
-    items: list[dict] = []
-        # Show restaurant + availability
-        result = execute_tool('search_restaurants', {'query': prompt}, user=user)
-        restaurants = result.get('restaurants', [])
-        if restaurants:
-            r = restaurants[0]
-            slots = (r.get('time_slots') or [])[:3]
-            items.append(_text_item(
-                f"I can book a table at {r['name']} for you. "
-                f"{'Available slots: ' + ', '.join(slots) + '.' if slots else 'Let me check availability.'}"
-            ))
-            items.append(_explanation_item(
-                'WHY THIS FITS',
-                [
-                    f"Matches your taste profile",
-                    f"Rated {r.get('rating', '—')} ⭐ by diners like you",
-                    f"Capacity up to {r.get('capacity', '—')} guests",
-                ]
-            ))
-        else:
-            items.append(_text_item("I couldn't find a matching restaurant right now. Try a different name or cuisine."))
-
-    elif restaurant_words & prompt_words:
-        result = execute_tool('search_restaurants', {'query': prompt}, user=user)
-        restaurants = result.get('restaurants', [])
-        if restaurants:
-            items.append(_text_item(
-                f"I found {len(restaurants)} great option{'s' if len(restaurants) > 1 else ''}. "
-                f"{restaurants[0]['name']} stands out for you."
-            ))
-            # Show meals from first restaurant too
-            meal_result = execute_tool('search_meals', {'query': prompt}, user=user)
-            meals = meal_result.get('meals', [])
-            for meal in meals[:2]:
-                items.append(_recommendation_item(
-                    meal,
-                    meal.get('description', 'A top pick at this restaurant.'),
-                    match=meal.get('match', 88),
-                ))
-        else:
-            items.append(_text_item("I couldn't find that restaurant. Try searching by cuisine, like 'Nigerian' or 'Japanese'."))
-
-    elif recommendation_words & prompt_words or len(prompt.split()) <= 5:
-        # Treat short/flavour queries as recommendation requests
-        recs_result = execute_tool('get_recommendations', {'limit': 2}, user=user)
-        recs = recs_result.get('recommendations', [])
-        if recs:
-            items.append(_text_item(
-                "I found a bold, satisfying option that keeps the flavour high and the decision easy."
-            ))
-            items.append(_explanation_item(
-                'WHY THIS FITS YOUR TASTE',
-                recs[0].get('reasons', ['Great match for your profile'])
-            ))
-            for rec in recs[:2]:
-                items.append(_recommendation_item(
-                    rec['meal'],
-                    rec['reasons'][0] if rec.get('reasons') else 'A great match for your taste.',
-                    match=rec.get('score', 90),
-                ))
-        else:
-            items.append(_text_item("Tell me more about what you're craving — a flavour, a cuisine, or a vibe!"))
-
-    else:
-        # General keyword meal search
-        meals_result = execute_tool('search_meals', {'query': prompt}, user=user)
-        meals = meals_result.get('meals', [])
-        if meals:
-            items.append(_text_item(f"Here's what I found for \"{prompt}\"."))
-            for meal in meals[:3]:
-                items.append(_recommendation_item(
-                    meal,
-                    meal.get('description', 'A great choice based on your search.'),
-                    match=meal.get('match', 88),
-                ))
-        else:
-            items.append(_text_item(
-                "I couldn't find an exact match. Try a flavour like 'smoky' or a cuisine like 'Japanese'."
-            ))
-
-    return items
+Rules:
+- Keep text responses short and confident (1-2 sentences).
+- Show meals/restaurants as cards via tool calls — the frontend renders them.
+- For recommendations, provide 2-3 options with reasons.
+- For reservations, confirm details clearly and show the reservation card.
+- If a tool returns an error, explain it naturally and suggest alternatives.
+- Carry context from earlier in the conversation — don't ask for info already given.
+- Never refuse without first attempting a tool call.
+"""
 
 
-# ─── Anthropic (Claude) provider ────────────────────────────────────────────
+# ─── Tool call executor ─────────────────────────────────────────────────────
 
-def _run_anthropic(messages: list[dict], user=None) -> list[dict]:
-    import anthropic as anthropic_sdk
-
-    client = anthropic_sdk.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-    system_prompt = _build_system_prompt(user)
-
-    # Convert tools to Anthropic format
-    tools = [
-        {
-            'name': t['name'],
-            'description': t['description'],
-            'input_schema': t['input_schema'],
-        }
-        for t in TOOL_DEFINITIONS
-    ]
-
-    response = client.messages.create(
-        model='claude-haiku-4-5',
-        max_tokens=1024,
-        system=system_prompt,
-        tools=tools,
-        messages=messages,
-    )
-
-    items: list[dict] = []
-    tool_calls_made = []
-
-    for block in response.content:
-        if block.type == 'text':
-            items.append(_text_item(block.text))
-        elif block.type == 'tool_use':
-            tool_result = execute_tool(block.name, block.input, user=user)
-            tool_calls_made.append({'tool': block.name, 'result': tool_result})
-            items.extend(_tool_result_to_items(block.name, tool_result))
-
-    # If agent wants to continue (tool_use stop reason), do one more round
-    if response.stop_reason == 'tool_use' and tool_calls_made and not items:
-        # Build tool results message and get final response
-        tool_results_msg = {
-            'role': 'user',
-            'content': [
-                {'type': 'tool_result', 'tool_use_id': r.get('id', ''), 'content': json.dumps(r['result'])}
-                for r in tool_calls_made
-            ],
-        }
-        follow_up = client.messages.create(
-            model='claude-haiku-4-5',
-            max_tokens=512,
-            system=system_prompt,
-            tools=tools,
-            messages=messages + [{'role': 'assistant', 'content': response.content}] + [tool_results_msg],
-        )
-        for block in follow_up.content:
-            if block.type == 'text':
-                items.append(_text_item(block.text))
-
-    return items or [_text_item("I'm working on that for you — ask me anything about meals or restaurants.")]
+def _execute_tool_call(tc: ToolCall, user=None) -> dict:
+    """Execute a single tool call and return the result dict."""
+    return execute_tool(tc.name, tc.arguments, user=user)
 
 
-# ─── Groq provider ──────────────────────────────────────────────────────────
-
-def _run_groq(messages: list[dict], user=None) -> list[dict]:
-    from groq import Groq
-
-    client = Groq(api_key=settings.GROQ_API_KEY)
-    system_prompt = _build_system_prompt(user)
-
-    groq_tools = [
-        {
-            'type': 'function',
-            'function': {
-                'name': t['name'],
-                'description': t['description'],
-                'parameters': t['input_schema'],
-            },
-        }
-        for t in TOOL_DEFINITIONS
-    ]
-
-    groq_messages = [{'role': 'system', 'content': system_prompt}] + messages
-
-    response = client.chat.completions.create(
-        model='llama-3.3-70b-versatile',
-        messages=groq_messages,
-        tools=groq_tools,
-        tool_choice='auto',
-        max_tokens=1024,
-    )
-
-    choice = response.choices[0]
-    items: list[dict] = []
-    follow_up_messages = list(groq_messages)
-    follow_up_messages.append({'role': 'assistant', 'content': choice.message.content or '', 'tool_calls': [tc.model_dump() for tc in (choice.message.tool_calls or [])]})
-
-    if choice.message.tool_calls:
-        for tc in choice.message.tool_calls:
-            fn = tc.function
-            try:
-                tool_inputs = json.loads(fn.arguments)
-            except Exception:
-                tool_inputs = {}
-            tool_result = execute_tool(fn.name, tool_inputs, user=user)
-            follow_up_messages.append({
-                'role': 'tool',
-                'tool_call_id': tc.id,
-                'content': json.dumps(tool_result),
-            })
-            items.extend(_tool_result_to_items(fn.name, tool_result))
-
-        # Get final narrative from model
-        if not any(i['type'] == 'text' for i in items):
-            final = client.chat.completions.create(
-                model='llama-3.3-70b-versatile',
-                messages=follow_up_messages,
-                max_tokens=512,
-            )
-            if final.choices[0].message.content:
-                items.insert(0, _text_item(final.choices[0].message.content))
-    else:
-        if choice.message.content:
-            items.append(_text_item(choice.message.content))
-
-    return items or [_text_item("Let me find something great for you.")]
-
-
-# ─── NVIDIA NIM provider ─────────────────────────────────────────────────────
-
-def _run_nim(messages: list[dict], user=None) -> list[dict]:
-    """
-    NVIDIA NIM uses an OpenAI-compatible endpoint.
-    Uses httpx to avoid an extra dependency.
-    """
-    import httpx
-
-    system_prompt = _build_system_prompt(user)
-    nim_messages = [{'role': 'system', 'content': system_prompt}] + messages
-
-    nim_tools = [
-        {
-            'type': 'function',
-            'function': {
-                'name': t['name'],
-                'description': t['description'],
-                'parameters': t['input_schema'],
-            },
-        }
-        for t in TOOL_DEFINITIONS
-    ]
-
-    headers = {
-        'Authorization': f'Bearer {settings.NIM_API_KEY}',
-        'Content-Type': 'application/json',
-    }
-
-    payload = {
-        'model': 'meta/llama-3.1-70b-instruct',
-        'messages': nim_messages,
-        'tools': nim_tools,
-        'tool_choice': 'auto',
-        'max_tokens': 1024,
-    }
-
-    items: list[dict] = []
-
-    with httpx.Client(timeout=30) as client:
-        resp = client.post(
-            'https://integrate.api.nvidia.com/v1/chat/completions',
-            headers=headers,
-            json=payload,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-
-    choice = data['choices'][0]
-    message = choice['message']
-
-    follow_up_messages = list(nim_messages)
-    follow_up_messages.append({'role': 'assistant', 'content': message.get('content', ''), 'tool_calls': message.get('tool_calls', [])})
-
-    for tc in message.get('tool_calls', []):
-        fn = tc['function']
-        try:
-            tool_inputs = json.loads(fn['arguments'])
-        except Exception:
-            tool_inputs = {}
-        tool_result = execute_tool(fn['name'], tool_inputs, user=user)
-        follow_up_messages.append({
-            'role': 'tool',
-            'tool_call_id': tc['id'],
-            'content': json.dumps(tool_result),
-        })
-        items.extend(_tool_result_to_items(fn['name'], tool_result))
-
-    if message.get('content'):
-        items.insert(0, _text_item(message['content']))
-
-    return items or [_text_item("Let me help you find something great.")]
+def _execute_tool_calls(tool_calls: list[ToolCall], user=None) -> list[dict]:
+    """Execute multiple tool calls. Returns list of {id, name, result} dicts."""
+    results = []
+    for tc in tool_calls:
+        result = _execute_tool_call(tc, user=user)
+        results.append({'id': tc.id, 'name': tc.name, 'result': result})
+    return results
 
 
 # ─── Tool result → FoodChatItem converter ───────────────────────────────────
@@ -396,11 +145,10 @@ def _tool_result_to_items(tool_name: str, result: dict) -> list[dict]:
                     rec['reasons'][0] if rec.get('reasons') else 'Great match for your taste.',
                     match=rec.get('score', 90),
                 ))
-            if recs:
-                items.append(_explanation_item(
-                    'WHY THESE FIT YOUR TASTE',
-                    recs[0].get('reasons', ['Matches your flavour profile'])
-                ))
+            items.append(_explanation_item(
+                'WHY THESE FIT YOUR TASTE',
+                recs[0].get('reasons', ['Matches your flavour profile'])
+            ))
         elif meals:
             for meal in meals[:3]:
                 items.append(_recommendation_item(
@@ -457,25 +205,70 @@ def _tool_result_to_items(tool_name: str, result: dict) -> list[dict]:
     return items
 
 
-# ─── System prompt builder ───────────────────────────────────────────────────
+# ─── Multi-round tool loop ──────────────────────────────────────────────────
 
-def _build_system_prompt(user=None) -> str:
-    name = user.first_name if (user and user.is_authenticated) else 'there'
-    return f"""You are Tastiq AI, a food and restaurant assistant. You help users find meals, 
-discover restaurants, and make table reservations.
+MAX_TOOL_ROUNDS = 4  # safety limit to prevent infinite loops
 
-You ALWAYS respond using structured tool calls — never invent restaurant or meal data.
-Always call a tool before answering a food or restaurant question.
 
-User name: {name}
+def _run_with_tools(
+    provider,
+    messages: list[dict],
+    tools: list[dict] | None,
+    user,
+) -> list[dict]:
+    """
+    Run a full agentic loop:
+      1. Send messages to provider
+      2. Execute any tool calls
+      3. Feed results back
+      4. Repeat until model produces text-only response or max rounds
+    """
+    items: list[dict] = []
+    current_messages = list(messages)
 
-Response rules:
-- Keep text messages short and confident (1-2 sentences max).
-- After finding meals/restaurants, show them as cards (use the tools, the frontend renders the cards).
-- For recommendations, always provide 2-3 options.
-- For reservations, confirm the details clearly.
-- Never say you cannot do something without first trying a tool call.
-"""
+    for round_num in range(MAX_TOOL_ROUNDS):
+        try:
+            response = provider.chat(current_messages, tools=tools, user=user)
+        except ProviderError:
+            raise
+        except Exception as exc:
+            raise ProviderError(f'Provider call failed: {exc}', transient=True)
+
+        # Collect text
+        if response.text:
+            items.append(_text_item(response.text))
+
+        # No tool calls — we're done
+        if not response.tool_calls:
+            break
+
+        # Execute tool calls
+        tool_results = _execute_tool_calls(response.tool_calls, user=user)
+
+        # Convert tool results to items
+        for tr in tool_results:
+            items.extend(_tool_result_to_items(tr['name'], tr['result']))
+
+        # Build follow-up messages for the provider
+        # Append the assistant's tool call message
+        assistant_content = response.text or ''
+        assistant_msg: dict[str, Any] = {'role': 'assistant', 'content': assistant_content}
+        if response.tool_calls:
+            assistant_msg['tool_calls'] = [
+                {'id': tc.id, 'type': 'function', 'function': {'name': tc.name, 'arguments': json.dumps(tc.arguments)}}
+                for tc in response.tool_calls
+            ]
+        current_messages.append(assistant_msg)
+
+        # Append tool results as user messages (OpenAI format)
+        for tr in tool_results:
+            current_messages.append({
+                'role': 'tool',
+                'tool_call_id': tr['id'],
+                'content': json.dumps(tr['result']),
+            })
+
+    return items or [_text_item("I'm working on that for you — ask me anything about meals or restaurants.")]
 
 
 # ─── Main entry point ────────────────────────────────────────────────────────
@@ -486,18 +279,109 @@ def run_agent(prompt: str, history: list[dict] | None = None, user=None) -> list
 
     history: list of {'role': 'user'|'assistant', 'content': str} dicts
     """
-    provider = getattr(settings, 'AI_PROVIDER', 'mock')
-    messages = list(history or []) + [{'role': 'user', 'content': prompt}]
+    failover = _get_failover()
 
+    # Build system prompt
+    system_prompt = _build_system_prompt(user)
+    messages = [{'role': 'system', 'content': system_prompt}]
+
+    # Add conversation history (already truncated by view layer)
+    if history:
+        messages.extend(history)
+
+    # Add current user prompt
+    messages.append({'role': 'user', 'content': prompt})
+
+    # Apply context management: dedup, compress, entity carry-forward
+    messages = build_context(messages)
+
+    # Run through failover manager
     try:
-        if provider == 'anthropic':
-            return _run_anthropic(messages, user=user)
-        elif provider == 'groq':
-            return _run_groq(messages, user=user)
-        elif provider == 'nim':
-            return _run_nim(messages, user=user)
-        else:
-            return _run_mock(prompt, user=user)
-    except Exception as exc:
-        logger.exception('Agent run failed: %s', exc)
-        return [_text_item("Something went wrong. Please try again in a moment.")]
+        response, provider_name = failover.run(
+            messages=messages,
+            tools=TOOL_DEFINITIONS,
+            user=user,
+            max_retries=1,
+        )
+    except ProviderError as exc:
+        logger.exception('All providers failed: %s', exc)
+        return [_text_item(
+            "I'm having trouble connecting to my knowledge base right now. "
+            "Please try again in a moment."
+        )]
+
+    # Process the response through the tool loop
+    # The failover manager already ran the first call; now handle tool rounds
+    items: list[dict] = []
+
+    if response.text:
+        items.append(_text_item(response.text))
+
+    if response.tool_calls:
+        # We need to continue the tool loop with the same provider
+        from .providers import get_provider
+        provider = get_provider(provider_name)
+        # Override the provider's current model to match what was used
+        provider._current_model_idx = 0  # Reset to first model (already succeeded)
+
+        tool_items = _run_with_tools_loop(provider, messages, response, user)
+        if tool_items:
+            # If we got text in the initial response, keep it
+            # but prefer the tool-derived items (they contain the actual content)
+            text_items = [i for i in items if i['type'] == 'text']
+            non_text_items = [i for i in items if i['type'] != 'text']
+            items = non_text_items + tool_items + text_items
+
+    return items or [_text_item("I'm working on that for you — ask me anything about meals or restaurants.")]
+
+
+def _run_with_tools_loop(
+    provider,
+    messages: list[dict],
+    initial_response,
+    user,
+) -> list[dict]:
+    """Continue the tool loop from an initial response that had tool calls."""
+    items: list[dict] = []
+    current_messages = list(messages)
+    response = initial_response
+
+    for round_num in range(MAX_TOOL_ROUNDS):
+        if not response.tool_calls:
+            break
+
+        # Execute tool calls
+        tool_results = _execute_tool_calls(response.tool_calls, user=user)
+
+        # Convert tool results to items
+        for tr in tool_results:
+            items.extend(_tool_result_to_items(tr['name'], tr['result']))
+
+        # Build follow-up messages
+        assistant_msg: dict[str, Any] = {'role': 'assistant', 'content': response.text or ''}
+        if response.tool_calls:
+            assistant_msg['tool_calls'] = [
+                {'id': tc.id, 'type': 'function', 'function': {'name': tc.name, 'arguments': json.dumps(tc.arguments)}}
+                for tc in response.tool_calls
+            ]
+        current_messages.append(assistant_msg)
+
+        for tr in tool_results:
+            current_messages.append({
+                'role': 'tool',
+                'tool_call_id': tr['id'],
+                'content': json.dumps(tr['result']),
+            })
+
+        # Get next response from provider
+        try:
+            response = provider.chat(current_messages, tools=TOOL_DEFINITIONS, user=user)
+        except ProviderError:
+            break
+        except Exception:
+            break
+
+        if response.text:
+            items.append(_text_item(response.text))
+
+    return items
