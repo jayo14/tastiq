@@ -92,7 +92,7 @@ export function AppDownloadSection({ locale = LOCALES.NG }: { locale?: LocaleDat
                 </div>
                 <div class="text-[10px] font-bold text-primary flex items-center gap-1">
                   <Flame class="w-3 h-3 fill-primary" />
-                  <span>98% Match Guarantee</span>
+                  <span>{d.matchGuarantee}</span>
                 </div>
               </div>
             </div>

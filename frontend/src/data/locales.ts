@@ -171,6 +171,7 @@ export interface LocaleData {
     freeOnboarding: string;
     scanTitle: string;
     scanSubtitle: string;
+    matchGuarantee: string;
   };
   footer: {
     tagline: string;
@@ -446,6 +447,7 @@ export const LOCALES: Record<CountryCode, LocaleData> = {
       freeOnboarding: 'Free taste onboarding',
       scanTitle: 'Scan to install',
       scanSubtitle: 'iOS & Android supported',
+      matchGuarantee: '98% Match Guarantee',
     },
     footer: {
       tagline: 'Food that feels like you.',
@@ -717,6 +719,7 @@ export const LOCALES: Record<CountryCode, LocaleData> = {
       freeOnboarding: 'Configuration gratuite',
       scanTitle: 'Scannez pour installer',
       scanSubtitle: 'Disponible sur iOS & Android',
+      matchGuarantee: 'Garantie de correspondance 98%',
     },
     footer: {
       tagline: 'Une cuisine qui vous ressemble.',
@@ -986,6 +989,7 @@ export const LOCALES: Record<CountryCode, LocaleData> = {
       freeOnboarding: 'Kostenloses Geschmacksprofil',
       scanTitle: 'Zum Installieren scannen',
       scanSubtitle: 'Für iOS & Android verfügbar',
+      matchGuarantee: '98% Passend-Garantie',
     },
     footer: {
       tagline: 'Essen, das zu dir passt.',
@@ -1256,6 +1260,7 @@ export const LOCALES: Record<CountryCode, LocaleData> = {
       freeOnboarding: 'Free flavour profile setup',
       scanTitle: 'Scan to download',
       scanSubtitle: 'Available on iOS & Android',
+      matchGuarantee: '98% Match Guarantee',
     },
     footer: {
       tagline: 'Food that feels like you.',
